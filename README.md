@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Vim Hero
 
-## Getting Started
+Learn Vim by doing — interactive, daily lessons inspired by
+[vim-hero.com](https://www.vim-hero.com). Each chapter explains a concept (mode, motion, operator)
+and pairs it with hands-on exercises powered by a real Vim engine
+([`@replit/codemirror-vim`](https://github.com/replit/codemirror-vim)) running in the browser.
 
-First, run the development server:
+## Stack
+
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind v4 · Biome · CodeMirror 6
+
+## Commands
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run dev      # start the dev server (Turbopack)
+npm run build    # production build
+npm run lint     # biome check
+npm run format   # biome format --write
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Architecture
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+The framework is built once; lessons are pure data. Everything (home page, routing, prev/next nav,
+progress, streak) is derived from a single registry.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `src/components/VimEditor.tsx` — CodeMirror + Vim wrapper. Reports `{ doc, cursor, mode }` upward.
+- `src/components/Exercise.tsx` — one practice unit; checks an `ExerciseGoal` against editor state.
+- `src/lessons/types.ts` — `Lesson` / `ExerciseGoal` types (the extensibility seam).
+- `src/lessons/registry.ts` — **the single source of truth**: the ordered list of lessons.
+- `src/hooks/useProgress.ts` — localStorage completion + daily streak.
 
-## Learn More
+### Goal kinds
 
-To learn more about Next.js, take a look at the following resources:
+An exercise completes when its `goal` is satisfied:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `{ kind: "reachMode", mode }` — enter a Vim mode (returning to `normal` requires leaving first).
+- `{ kind: "cursorAt", line, col }` — move the cursor to a position (1-based line, 0-based col).
+- `{ kind: "docEquals", text }` — transform the buffer to exact text.
+- `{ kind: "predicate", test }` — custom check against the full snapshot.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Adding a chapter (do this daily)
 
-## Deploy on Vercel
+1. Create `src/lessons/<slug>.tsx` exporting a `Lesson` — a `Content` component (prose) plus an
+   `exercises` array. Copy `intro-to-modes.tsx` as a template.
+2. Add it to the `lessons` array in `src/lessons/registry.ts`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+That's it. Routing (`/lessons/<slug>`), the home-page card, prev/next navigation, progress tracking,
+and the streak all pick it up automatically.
